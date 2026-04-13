@@ -64,6 +64,12 @@ async def get_current_user(db: Session = Depends(get_db), token: str = Depends(o
     return user
 
 
+async def require_admin(current_user: models.User = Depends(get_current_user)):
+    if current_user.role != 'admin':
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized for this request')
+    return current_user
+
+
 @app.post("/token", response_model=schemas.Token)
 async def login_for_access_token(db: Session = Depends(get_db), form_data: OAuth2PasswordRequestForm = Depends()):
     user = crud.authenticate_user(db, form_data.username, form_data.password)
@@ -119,25 +125,25 @@ def create_user(
 
 @app.post("/movie/", status_code=status.HTTP_201_CREATED)
 def create_movie(
-        movie: schemas.MovieCreate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)
+        movie: schemas.MovieCreate, db: Session = Depends(get_db), _: models.User = Depends(require_admin)
 ):
-    return crud.create_movie(db=db, movie=movie, current_user=current_user)
+    return crud.create_movie(db=db, movie=movie)
 
 
 # PUT APIs
 @app.put("/movie/")
 def update_movie(
-        movie: schemas.MovieUpdate, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)
+        movie: schemas.MovieUpdate, db: Session = Depends(get_db), _: models.User = Depends(require_admin)
 ):
-    return crud.update_movie(db=db, movie=movie, current_user=current_user)
+    return crud.update_movie(db=db, movie=movie)
 
 
 # DELETE APIs
 @app.delete("/movie/")
 def delete_movie(
-        id: int, db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)
+        id: int, db: Session = Depends(get_db), _: models.User = Depends(require_admin)
 ):
     if id is None:
         raise schemas.InvalidInputError('No such movie found!')
-    return crud.delete_movie(db=db, id=int(id), current_user=current_user)
+    return crud.delete_movie(db=db, id=int(id))
 

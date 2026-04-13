@@ -91,9 +91,7 @@ def get_movies_search(db, query, page=1):
     return movies
 
 
-def create_movie_bulk(db: Session, movies: List[schemas.MovieCreate], current_user: models.User):
-    if current_user.role != 'admin':
-        raise schemas.AuthorizationError('You are not authorized for this request')
+def create_movie_bulk(db: Session, movies: List[schemas.MovieCreate]):
     for movie in movies:
         genres = db_genre_list(db, movie)
         db_movie = models.Movie(popularity=movie.popularity, director=movie.director, name=movie.name,
@@ -106,9 +104,7 @@ def create_movie_bulk(db: Session, movies: List[schemas.MovieCreate], current_us
     return db_movie
 
 
-def create_movie(db: Session, movie: schemas.MovieCreate, current_user: models.User):
-    if current_user.role != 'admin':
-        raise schemas.AuthorizationError('You are not authorized for this request')
+def create_movie(db: Session, movie: schemas.MovieCreate):
     # filter_existing_genres(db, movie)
     print('remaining items')
     print(movie.genre)
@@ -156,10 +152,7 @@ def append_genres_to_movie(db, genres, db_movie):
         db_movie.genres.append(genre)
 
 
-def update_movie(db: Session, movie: schemas.MovieCreate, current_user: models.User):
-    if current_user.role != 'admin':
-        raise HTTPException(status_code=403, detail='You are not authorized for this request')
-
+def update_movie(db: Session, movie: schemas.MovieCreate):
     db_movie = db.query(models.Movie).filter(models.Movie.id == movie.id).first()
     if db_movie is None:
         raise HTTPException(status_code=422, detail='No such movie found!')
@@ -172,9 +165,7 @@ def update_movie(db: Session, movie: schemas.MovieCreate, current_user: models.U
     return db_movie
 
 
-def delete_movie(db: Session, id: int, current_user: models.User):
-    if current_user.role != 'admin':
-        raise HTTPException(status_code=403, detail='You are not authorized for this request')
+def delete_movie(db: Session, id: int):
     db_movie = db.query(models.Movie).filter(models.Movie.id == id).first()
     if db_movie is None:
         raise HTTPException(status_code=422, detail='No such movie found')
